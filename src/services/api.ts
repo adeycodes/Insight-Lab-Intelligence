@@ -1,6 +1,6 @@
 import { ProfilesResponse, Profile, Stats, QueryResponse } from '../types/profile';
 
-const BASE_URL = 'https://hng-stage-2-beta-murex.vercel.app/api';
+const BASE_URL = '/api-proxy';
 
 export const api = {
   async createProfile(name: string): Promise<{ status: string; data: Profile }> {
@@ -39,14 +39,12 @@ export const api = {
         if (response.ok) {
           return await response.json();
         }
-        console.warn(`Endpoint ${url} failed with status: ${response.status}`);
       } catch (error) {
-        console.error(`Error fetching from ${url}:`, error);
+        console.error(`Proxy forward error for ${url}:`, error);
       }
     }
 
-    console.error('All stats endpoints failed. Returning fallback data.');
-    // Fallback data to prevent UI crashes if backend is missing stats support correctly
+    // Fallback data
     return {
       status: 'success',
       data: {
@@ -58,8 +56,8 @@ export const api = {
     };
   },
 
-  async query(text: string): Promise<{ status: string; data: QueryResponse }> {
-    const response = await fetch(`${BASE_URL}/query`, {
+  async query(text: string): Promise<{ status: string; data: Profile[] }> {
+    const response = await fetch(`${BASE_URL}/profiles/search`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: text }),

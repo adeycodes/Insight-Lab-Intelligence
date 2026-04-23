@@ -34,9 +34,39 @@ export default function App() {
   const [showFilters, setShowFilters] = useState(false);
   const [naturalQuery, setNaturalQuery] = useState('');
   const [isQuerying, setIsQuerying] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newName, setNewName] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+
+  useEffect(() => {
+    const handleClickOutside = () => setShowSuggestions(false);
+    window.addEventListener('click', handleClickOutside);
+    return () => window.removeEventListener('click', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (!naturalQuery || naturalQuery.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        // Fetching suggestions using the search endpoint
+        const res = await api.query(naturalQuery);
+        const results = Array.isArray(res.data) ? res.data : (res.data as any)?.results?.profiles || [];
+        const names = results.map((p: any) => p.name).slice(0, 5);
+        // Deduplicate and filter
+        setSuggestions([...new Set(names)].filter(n => n) as string[]);
+      } catch (err) {
+        console.error('Suggest error:', err);
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [naturalQuery]);
 
   const fetchProfiles = useCallback(async () => {
     try {
@@ -51,8 +81,9 @@ export default function App() {
       if (order) params.order = order;
 
       const res = await api.getProfiles(params);
-      setProfiles(res.data?.profiles || []);
-      setTotalPages(res.data?.pagination?.pages || 1);
+      // The backend returns Profiles as res.data directly now
+      setProfiles(Array.isArray(res.data) ? res.data : []);
+      setTotalPages(res.pages || 1);
     } catch (error) {
       console.error(error);
     } finally {
@@ -74,15 +105,22 @@ export default function App() {
     fetchStats();
   }, [fetchProfiles, fetchStats]);
 
-  const handleNaturalQuery = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!naturalQuery.trim()) return;
+  const handleNaturalQuery = async (e?: React.FormEvent | null, overrideQuery?: string) => {
+    if (e) e.preventDefault();
+    const queryText = overrideQuery || naturalQuery;
+    if (!queryText.trim()) return;
     
     try {
       setIsQuerying(true);
-      const res = await api.query(naturalQuery);
-      setProfiles(res.data?.results?.profiles || []);
-      setTotalPages(1); // Natural query results are often restricted or non-paginated in the same way
+      const res = await api.query(queryText);
+      // Backend response for /profiles/search usually returns { status: 'success', data: Profile[] }
+      // but if nested as { data: { results: { profiles: [] } } }, we support both
+      const resultProfiles = Array.isArray(res.data) 
+        ? res.data 
+        : (res.data as any)?.results?.profiles || [];
+        
+      setProfiles(resultProfiles);
+      setTotalPages(1); 
     } catch (error) {
       console.error(error);
     } finally {
@@ -138,15 +176,49 @@ export default function App() {
             <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
               <Sparkles className={`w-5 h-5 ${isQuerying ? 'animate-pulse text-blue-500' : 'opacity-40'}`} />
             </div>
-            <input 
-              type="text"
-              value={naturalQuery}
-              onChange={(e) => setNaturalQuery(e.target.value)}
-              placeholder="Query with natural language... (e.g. 'Show me males over 30 from US')"
-              className="w-full bg-white border border-[var(--color-dash-line)] py-4 pl-12 pr-4 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-black/5"
-            />
+            <div className="relative">
+              <input 
+                type="text"
+                value={naturalQuery}
+                onChange={(e) => {
+                  setNaturalQuery(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                onFocus={() => setShowSuggestions(true)}
+                onClick={(e) => e.stopPropagation()}
+                placeholder="Query with natural language... (e.g. 'Show me males over 30 from US')"
+                className="w-full bg-white border border-[var(--color-dash-line)] py-4 pl-12 pr-4 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-black/5"
+              />
+              <AnimatePresence>
+                {showSuggestions && suggestions.length > 0 && (
+                  <motion.div 
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute z-50 left-0 right-0 top-full mt-1 bg-white border border-[var(--color-dash-line)] shadow-xl overflow-hidden"
+                  >
+                    {suggestions.map((s, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          setNaturalQuery(s);
+                          setShowSuggestions(false);
+                          handleNaturalQuery(null, s);
+                        }}
+                        className="w-full text-left px-4 py-3 hover:bg-gray-50 border-b last:border-0 border-gray-100 transition-colors flex items-center justify-between group"
+                      >
+                        <span className="font-mono text-xs">{s}</span>
+                        <TrendingUp className="w-3 h-3 opacity-0 group-hover:opacity-30" />
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
             {isQuerying && (
-              <div className="absolute right-4 top-1/2 -translate-y-1/2">
+              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
                 <RefreshCcw className="w-4 h-4 animate-spin opacity-40" />
               </div>
             )}

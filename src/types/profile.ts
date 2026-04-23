@@ -47,13 +47,9 @@ export interface QueryResponse {
 
 export interface ProfilesResponse {
   status: string;
-  data: {
-    profiles: Profile[];
-    pagination: {
-      total: number;
-      page: number;
-      limit: number;
-      pages: number;
-    };
-  };
+  data: Profile[];
+  total: number;
+  page: number;
+  limit: number;
+  pages?: number;
 }
