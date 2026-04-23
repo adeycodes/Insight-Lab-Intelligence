@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Baskervville:italic@0;1&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-serif: "Baskervville", serif;
+  --color-dash-bg: #E4E3E0;
+  --color-dash-ink: #141414;
+  --color-dash-line: #141414;
+}
+
+@layer base {
+  body {
+    @apply bg-[var(--color-dash-bg)] text-[var(--color-dash-ink)] font-sans antialiased min-h-screen;
+    background-image: radial-gradient(var(--color-dash-line) 0.5px, transparent 0.5px);
+    background-size: 24px 24px;
+    background-position: -12px -12px;
+  }
+}
+
+.technical-panel {
+  @apply border border-[var(--color-dash-line)] bg-white/50 backdrop-blur-sm;
+}
+
+.data-row {
+  @apply border-b border-[var(--color-dash-line)] transition-colors duration-200 cursor-pointer;
+}
+
+.data-row:hover {
+  @apply bg-[var(--color-dash-ink)] text-[var(--color-dash-bg)];
+}
+
+.col-header {
+  @apply font-serif italic text-[11px] opacity-60 uppercase tracking-wider py-2 px-4 border-b border-[var(--color-dash-line)];
+}
+
+.data-value {
+  @apply font-mono text-sm tracking-tight py-3 px-4;
+}
+
+.micro-label {
+  @apply font-sans font-bold text-[10px] uppercase opacity-50 tracking-widest;
+}
+
+/* Custom scrollbar to match theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-[var(--color-dash-bg)];
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-[var(--color-dash-ink)] opacity-20;
+}
